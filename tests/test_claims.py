@@ -101,6 +101,23 @@ def test_calibration_coverage_is_below_nominal():
     assert max(v["coverage_median"] for v in cal.values()) == pytest.approx(0.86, abs=0.07)
     assert max(v["coverage_median"] for v in cal.values()) < 0.95
     assert min(v["coverage_q10"] for v in cal.values()) == pytest.approx(0.33, abs=0.15)
+    assert min(cal) == 6 and max(cal) == 30
+    assert min(cal, key=lambda k: cal[k]["coverage_q10"]) == 6                                # die 33 % stammen aus 6 Beobachtungen
+    assert min(cal, key=lambda k: cal[k]["coverage_median"]) == 10
+    assert max(v["coverage_q10"] for v in cal.values()) == pytest.approx(0.72, abs=0.1)
+    assert max(cal, key=lambda k: cal[k]["coverage_q10"]) == 20
+
+
+def test_branin_with_small_budget_bo_is_not_always_ahead_of_random():
+    opt = ev.optimum("branin")[2]
+    for noise in (0.0, 5.0):
+        cur = ev.branin_curves(noise)
+        assert med_regret(cur, "bo", 10, opt) > med_regret(cur, "random", 10, opt), noise
+    for noise in C.BRANIN_NOISES:
+        cur = ev.branin_curves(noise)
+        assert med_regret(cur, "bo", 30, opt) < med_regret(cur, "random", 30, opt), noise
+    cur = ev.branin_curves(5.0)
+    assert 1 - med_regret(cur, "bo", 16, opt) / med_regret(cur, "random", 16, opt) == pytest.approx(0.14, abs=0.03)
 
 
 def test_full_network_study():
@@ -116,6 +133,8 @@ def test_full_network_study():
     assert full["tpe"][30]["median"] < full["random"][30]["median"] - 30                      # TPE ab 30 Auswertungen vorn
     assert full["bo"][40]["median"] == pytest.approx(full["random"][40]["median"], abs=40)    # BO ohne log nicht besser als Zufall
     assert full["bo_log"][40]["median"] < full["bo"][40]["median"]
+    runs = ev.study()["full"]["tpe"]["40"]
+    assert len(runs) == 20 and sum(v < rule["long_cost"] for v in runs) == 8                  # einzelne TPE-Läufe liegen unter der Faustregel
 
 
 def test_live_run_is_reproducible_and_methods_report_true_values():

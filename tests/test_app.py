@@ -47,3 +47,16 @@ def test_every_slider_at_its_min_and_max_does_not_raise():
                 value = int(value)
             slider.set_value(value).run(timeout=TIMEOUT)
             assert not at.exception, (label, edge, [str(e) for e in at.exception])
+
+
+def test_experiment_1_does_not_claim_a_lead_when_bo_is_behind_random():
+    # 10 Auswertungen, rauschfrei: Median-Regret BO 2,52, Zufall 2,20 - BO liegt hinten.
+    at = _fresh_app()
+    at.slider(key="n_slider").set_value(10)
+    at.select_slider(key="noise_select").set_value(0.0)
+    at.run(timeout=TIMEOUT)
+    assert not at.exception, [str(e) for e in at.exception]
+    texts = [i.value for i in at.info if "Bei 10 Auswertungen liegt der Median des Regrets" in i.value]
+    assert len(texts) == 1
+    assert "nicht vor dem Zufall" in texts[0]
+    assert "Vorsprung noch klein" not in texts[0]

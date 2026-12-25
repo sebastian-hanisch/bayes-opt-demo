@@ -105,7 +105,7 @@ with st.sidebar:
                              help="Standardabweichung des Gauß-Rauschens auf jeder Auswertung. Die Werte der Landschaft liegen zwischen 0,4 und rund 300.")
     st.markdown("**Teil 2: Terminal-Netz**")
     trucks = st.select_slider("Länge eines Laufs", C.TRUCK_CHOICES, key="trucks_select", format_func=lambda t: C.TRUCKS_LABEL[t],
-                              help="Kurze Läufe sind billig, aber streuen stark; lange sind ruhiger. Die Tabelle enthält zu beiden je 30 echte Wiederholungen je Einstellung.")
+                              help="Kurze Läufe sind billig, aber streuen mehr; lange sind ruhiger. Die Tabelle enthält zu beiden je 30 echte Wiederholungen je Einstellung.")
     seed = st.number_input("Zufalls-Seed des Laufs", *bounds("seed_input"), key="seed_input", step=1)
     st.button("🎲 Neuen Lauf generieren", width="stretch", on_click=randomize_seed)
 
@@ -186,7 +186,8 @@ st.info(
     f"Bei {settings.n} Auswertungen liegt der Median des Regrets bei {de(bm['random'], 2)} (Zufall), {de(bm['tpe'], 2)} (TPE) und {de(bm['bo'], 2)} (BO); bei {C.N_MAX} Auswertungen "
     f"bei {de(b30['random'], 2)}, {de(b30['tpe'], 2)} und {de(b30['bo'], 2)}. "
     + ("**BO liegt hier schon bei diesem Budget klar vorn.**" if bm["bo"] < 0.7 * bm["random"] else
-       "**Bei diesem Budget ist der Vorsprung noch klein: das Ersatzmodell braucht erst einige Läufe, bevor es sich lohnt.**")
+       "**Bei diesem Budget liegt BO vor dem Zufall, aber um weniger als 30 %.**" if bm["bo"] < bm["random"] else
+       "**Bei diesem Budget liegt BO nicht vor dem Zufall.**")
     + (f" Bei {C.N_MAX} Auswertungen liegt BO klar vorn." if b30["bo"] < 0.7 * b30["random"] else "")
 )
 
@@ -257,7 +258,8 @@ st.plotly_chart(build_calibration_chart(cal), width="stretch", key="calibration_
 lo_n = min(cal, key=lambda k: cal[k]["coverage_median"])
 st.info(
     f"Die Abdeckung liegt im Median zwischen {pct(min(v['coverage_median'] for v in cal.values()))} (bei {lo_n} Beobachtungen) und "
-    f"{pct(max(v['coverage_median'] for v in cal.values()))}; im schlechtesten Zehntel der Läufe bis herab auf {pct(min(v['coverage_q10'] for v in cal.values()))}. "
+    f"{pct(max(v['coverage_median'] for v in cal.values()))}; im schlechtesten Zehntel der Läufe bis herab auf {pct(min(v['coverage_q10'] for v in cal.values()))} "
+    f"(bei {min(cal, key=lambda k: cal[k]['coverage_q10'])} Beobachtungen). "
     "**Das Intervall des Ersatzmodells ist keine Garantie**: die erwartete Verbesserung rechnet mit einer Unsicherheit, die nur so gut ist wie das Modell."
 )
 
@@ -269,6 +271,8 @@ st.caption(
 )
 st.plotly_chart(build_full_chart(full, rule), width="stretch", key="full_chart")
 b_hi = max(C.STUDY_BUDGETS)
+tpe_runs = ev.study()["full"]["tpe"][str(b_hi)]
+tpe_below_rule = sum(v < rule["long_cost"] for v in tpe_runs)
 rows = "\n".join(
     f"| {C.METHOD_LABELS[k]} | " + " | ".join(f"{de(full[k][b]['median'])}" for b in C.STUDY_BUDGETS) + f" | {de(full[k][b_hi]['q90'])} |" for k in C.METHODS
 )
@@ -278,7 +282,7 @@ st.markdown(
 st.info(
     f"Bei {b_hi} Auswertungen: Zufall {de(full['random'][b_hi]['median'])}, TPE {de(full['tpe'][b_hi]['median'])}, BO {de(full['bo'][b_hi]['median'])}, BO mit log-Kosten "
     f"{de(full['bo_log'][b_hi]['median'])} EUR/h. Die Formel ohne Platzgrenze wählt {de(formula['long_cost'])} EUR/h, die **Formel mit Faustregel** {de(rule['long_cost'])} EUR/h, ohne einen Lauf. "
-    "Das ist weniger als jedes Suchverfahren in 40 Läufen erreicht."
+    f"Das liegt unter dem Median jedes Suchverfahrens bei {b_hi} Auswertungen; einzelne Läufe kommen tiefer (TPE in {tpe_below_rule} von {len(tpe_runs)})."
 )
 
 st.markdown("---")
@@ -290,7 +294,7 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Man weiß nichts über die Struktur** | Auf Branin und Hartmann6 liegt BO vor dem Zufall (bei Rauschen erst mit mehr Budget), im vollen Netz ist BO ohne log nicht besser als Zufall. Weiß man etwas (Formel, Faustregel, Erfahrung), kann es eine Suche mit wenigen Läufen schlagen, wie das Terminal zeigt. | Formel als Vorwissen im Modell |
+| **Man weiß nichts über die Struktur** | Auf Branin (30 Auswertungen, alle drei Rauschstufen) und Hartmann6 (20, 40 und 60) liegt BO im Median vor dem Zufall, bei kleinem Budget nicht immer (Branin bei 10 Auswertungen ohne Rauschen und mit Rauschen 5 dahinter). Im vollen Netz ist BO ohne log nicht besser als Zufall. Weiß man etwas (Formel, Faustregel, Erfahrung), kann es eine Suche mit wenigen Läufen schlagen, wie das Terminal zeigt. | Formel als Vorwissen im Modell |
 | **Die Zielfunktion ist glatt** | Klippen und Plateaus (hier: Überlast) verzerren die Skala; ein Gauß-Prozess mit gleicher Längenskala überall passt schlecht. Der Logarithmus hilft nur teilweise. | Transformationen, Modelle mit wechselnder Glätte |
 | **Das Rauschen ist gleichmäßig** | Kurze Läufe streuen bei Last viel stärker als bei Leerlauf. Das Modell lernt **ein** Rauschen für alle Einstellungen. | Verrauschte Auswertungen |
 | **Wenige Entscheidungen** | Das Terminal-Gitter hat zwei, die Studie sechs, die Testfunktion Hartmann6 sechs. Wie weit das mit der Zahl der Entscheidungen reicht, ist hier nicht gemessen. | Hohe Dimensionen |
@@ -354,7 +358,9 @@ $$\mathrm{EI}(x) = (f^{*} - \mu)\,\Phi(z) + s\,\varphi(z)$$
 
 **Literatur.** D. R. Jones, M. Schonlau, W. J. Welch (1998), *Efficient Global Optimization of Expensive Black-Box Functions*, Journal of Global Optimization 13, 455–492 (EI für
 Gauß-Prozesse); C. E. Rasmussen, C. K. I. Williams (2006), *Gaussian Processes for Machine Learning*, MIT Press (Kern, Marginal Likelihood); J. Bergstra, R. Bardenet, Y. Bengio,
-B. Kégl (2011), *Algorithms for Hyper-Parameter Optimization*, NeurIPS (TPE).
+B. Kégl (2011), *Algorithms for Hyper-Parameter Optimization*, NeurIPS (TPE); W. Whitt (1983), *The Queueing Network Analyzer*, The Bell System Technical Journal 62(9),
+2779–2815 (Zerlegungsnäherung der Formel: Streuung der Abgänge nach Gl. 42, Wartezeit je Station nach Gl. 70;
+zusammenlaufende Ströme hier vereinfacht als mit den Raten gewichtetes Mittel).
         """
     )
 

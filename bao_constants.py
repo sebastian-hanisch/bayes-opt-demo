@@ -56,8 +56,8 @@ PRESET_HELP = {
     "Standardfall (Voreinstellung)": "16 Auswertungen, mäßiges Rauschen (Branin: Standardabweichung 5, Terminal: Läufe à 15 000 Lkw).",
     "Wenige Läufe": "Nur 8 Auswertungen, davon 5 im Startdesign: die ersten Schritte entscheiden alles.",
     "Rauschfrei": "Branin ohne Rauschen: jede Auswertung ist exakt. Hier zeigt das Ersatzmodell, was es kann.",
-    "Starkes Rauschen": "Branin mit Standardabweichung 20 und kurze Terminal-Läufe (3 000 Lkw): jede Auswertung streut stark.",
-    "Großes Budget": "30 Auswertungen: bei 961 Einstellungen (Branin) bzw. 204 (Terminal) schon ein großer Teil des Gitters.",
+    "Starkes Rauschen": "Branin mit Standardabweichung 20 und kurze Terminal-Läufe (3 000 Lkw, Streuung einer Auswertung auf stabilen Einstellungen im Median 0,65 % der Kosten).",
+    "Großes Budget": "30 Auswertungen: 3 % der 961 Einstellungen (Branin) bzw. 15 % der 204 (Terminal).",
 }
 NOISE_LABEL = {0.0: "0 (rauschfrei)", 5.0: "5 (mäßig)", 20.0: "20 (stark)"}
 

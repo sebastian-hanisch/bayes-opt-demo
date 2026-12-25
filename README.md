@@ -29,7 +29,7 @@ Suche (TPE) und gegenüber Wissen über das System?** Die Antwort ist zweigeteil
 1. **Teil 1, Branin live:** ein Lauf je Verfahren mit einstellbarem Budget, Rauschen und Seed; das Ersatzmodell lässt sich Schritt für Schritt ansehen.
 2. **Experiment 1, Experiment 2:** je 20 feste Läufe, Branin über das Budget und Hartmann6 bei 20/40/60 Auswertungen (vorgerechnet, `generate_study.py`).
 3. **Teil 2, Terminal live:** ein Lauf je Verfahren; die Auswertungen sind **echte Simulationen** aus einer Tabelle (30 Wiederholungen je Einstellung und Lauflänge, `generate_precomputed.py`),
-   die Wahrheit je Einstellung ist der Mittelwert zweier Läufe à 100 000 Lkw. Dazu zwei Wege ohne Lauf: die **Formel** (Zerlegung nach Whitt, kennt die Platzgrenze nicht) und die
+   die Wahrheit je Einstellung ist der Mittelwert zweier Läufe à 100 000 Lkw. Dazu zwei Wege ohne Lauf: die **Formel** (Zerlegungsnäherung nach Whitt 1983, *The Queueing Network Analyzer*, Bell System Technical Journal 62(9), Gl. 42 und 70, zusammenlaufende Ströme vereinfacht als mit den Raten gewichtetes Mittel; kennt die Platzgrenze nicht) und die
    **Formel mit Faustregel** (Plätze = Zahl der Stapelgeräte, Tempo nach der Formel).
 4. **Experimente 3 bis 5:** Terminal-Scheibe über das Budget, Kalibrierung des Gauß-Prozesses, volles Netz mit sechs Entscheidungen (Kandidatenmenge 4 095 gerasterte Sobol-Punkte,
    echte Simulationen à 15 000 Lkw, Nachbewertung der Empfehlung mit 2 × 100 000 Lkw).
@@ -41,22 +41,22 @@ Alle Zahlen stehen in `tests/test_claims.py`. Medianwerte über je 20 feste Läu
 | Frage | Befund |
 |---|---|
 | Branin ohne Rauschen: wer erreicht das Gitter-Optimum? | Bei 30 Auswertungen **BO und TPE: Regret 0** (das Optimum), **Zufall 0,71**. |
-| Branin, Rauschen 5: ab wann lohnt BO? | **Bei 16 Auswertungen kaum**: Regret 3,66 (Zufall), 2,91 (TPE), 3,13 (BO). **Bei 30**: 3,09 (Zufall), 1,56 (TPE), **0,94 (BO)**. Das Ersatzmodell braucht erst einige Läufe. |
+| Branin, Rauschen 5: ab wann lohnt BO? | **Bei 16 Auswertungen noch wenig**: Regret 3,66 (Zufall), 2,91 (TPE), 3,13 (BO, rund 14 % unter dem Zufall). **Bei 30**: 3,09 (Zufall), 1,56 (TPE), **0,94 (BO)**. Das Ersatzmodell braucht erst einige Läufe. |
 | Branin, Rauschen 20 | Bei 30 Auswertungen Zufall **13,5**, TPE **5,1**, BO **5,2**: die Suchverfahren senken den Regret auf rund 40 %, TPE ist gleichauf mit BO. |
 | Sechs Eingaben (Hartmann6, rauschfrei) | Bei 40 Auswertungen Regret Zufall **1,45**, TPE **0,56**, BO **0,08**; bei 60 Zufall 1,09, TPE 0,15. **Hier ist der Abstand groß.** |
 | Terminal-Scheibe (204 Einstellungen) | Optimum **5 Plätze, Tempo 0,7: 791 EUR/h**; **ein Fünftel aller Einstellungen liegt höchstens 5 % darüber**, 8 % sind Überlast. Bei 16 Auswertungen liegen alle vier Verfahren im Median höchstens **4 %** über dem Optimum: **kein Unterschied**. |
 | Die Formel allein | Sie kennt den Wert der Plätze nicht und wählt die kleinste Platzzahl (2): **7 070 EUR/h**, rund **9-mal** so teuer wie das Optimum (Überlast; der Wert ist die Obergrenze der Kappung der Fahrzeit bei 300 min, kein Messwert: auch die Überlast-Zellen der Scheibe liegen mit ca. 7 000 bis 7 290 EUR/h an dieser Kappung). |
-| Formel + Faustregel (Plätze = Stapelgeräte) | In der Terminal-Scheibe **das Optimum selbst, ohne einen Lauf**: 791 EUR/h. Im vollen Netz **771 EUR/h** (Nachbewertung), besser als jedes Suchverfahren bei 40 Auswertungen. |
+| Formel + Faustregel (Plätze = Stapelgeräte) | In der Terminal-Scheibe **das Optimum selbst, ohne einen Lauf**: 791 EUR/h. Im vollen Netz **771 EUR/h** (Nachbewertung), unter dem Median jedes Suchverfahrens bei 40 Auswertungen (einzelne Läufe kommen tiefer, TPE in 8 von 20). |
 | Volles Netz, 40 Auswertungen | Median der wahren Kosten: Zufall **846**, TPE **788**, BO **846**, BO mit log-Kosten **818** EUR/h. BO ohne log ist hier **nicht besser als Zufall**; TPE liegt ab 30 Auswertungen vorn. |
-| Kann man dem Ersatzmodell glauben? | Das nominale 95-%-Intervall deckt die wahren Kosten im Median zu **65 %** (10 Beobachtungen) bis **86 %** (30) ab; im schlechtesten Zehntel der Läufe bis **33 %**. |
+| Kann man dem Ersatzmodell glauben? | Untersucht sind 6 bis 30 Beobachtungen. Das nominale 95-%-Intervall deckt die wahren Kosten im Median zu **65 %** (10 Beobachtungen) bis **86 %** (30) ab; im schlechtesten Zehntel der Läufe sind es **33 %** (6 Beobachtungen) bis **72 %** (20). |
 | Rauschen der Läufe | Streuung einer Auswertung im Median **0,3 %** der Kosten (15 000 Lkw) bzw. **0,65 %** (3 000 Lkw) auf stabilen Einstellungen. |
 
 ## Ehrliche Grenzen
 
-- **Das Terminal ist ein Gegenbeispiel, kein Beleg für BO.** In der Scheibe liegen bei 16 Auswertungen alle vier Verfahren im Median höchstens 4 % über dem Optimum; richtig teuer ist vor allem die Überlast. Wissen über das Netz (Formel plus eine Faustregel) schlägt im vollen Netz jede Suche mit 40 Läufen, gegen TPE knapp (771 gegen 788 EUR/h). BO liegt auf Branin und Hartmann6 vor dem Zufall (bei Rauschen erst mit mehr Budget); im vollen Netz ist BO ohne log nicht besser als Zufall.
+- **Das Terminal ist ein Gegenbeispiel, kein Beleg für BO.** In der Scheibe liegen bei 16 Auswertungen alle vier Verfahren im Median höchstens 4 % über dem Optimum; richtig teuer ist vor allem die Überlast. Wissen über das Netz (Formel plus eine Faustregel) liegt im vollen Netz unter dem Median jedes Suchverfahrens bei 40 Läufen, bei TPE knapp (771 gegen 788 EUR/h; in 8 von 20 Läufen kommt TPE tiefer). BO liegt im Median auf Branin (30 Auswertungen, alle drei Rauschstufen) und Hartmann6 (20, 40 und 60) vor dem Zufall, bei kleinem Budget nicht immer (Branin bei 10 Auswertungen ohne Rauschen und mit Rauschen 5 dahinter); im vollen Netz ist BO ohne log nicht besser als Zufall.
 - **Die Faustregel ist die Entscheidung eines Kenners.** Sie wurde **nach** dem Blick auf das Ergebnis der Formel als naheliegende Ergänzung gewählt; ein Vergleich „Formel gegen Suche“ ohne sie
   hätte die Suche besser aussehen lassen, als sie ist. Das zeigt die Demo daher beide Formeln.
-- **TPE und Successive Halving sind einfache eigene Fassungen**, nicht Optuna oder Hyperband; ein Urteil über „TPE“ im Allgemeinen folgt daraus nicht.
+- **TPE ist eine einfache eigene Fassung**, nicht Optuna; ein Urteil über „TPE“ im Allgemeinen folgt daraus nicht.
 - **Eigene BO-Implementierung** (Kandidatenmenge statt stetiger Optimierung der Akquisition, drei Startpunkte der Hyperparameter-Suche): Zahlen anderer Bibliotheken können abweichen.
 - **Die Auswertungen der Scheibe sind eine Tabelle**, aus der je Einstellung eine der 30 Wiederholungen ohne Zurücklegen gezogen wird; zieht man mehr als 30 mal dieselbe Einstellung, beginnt der
   Vorrat von vorn.
